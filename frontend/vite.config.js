@@ -15,14 +15,6 @@ const repoFolder = path.basename(path.resolve(path.dirname(fileURLToPath(import.
 
 export default defineConfig({
   plugins: [react()],
-  base: '/',
-  server: {
-    proxy: {
-      '/api': {
-        target: 'http://localhost',
-        changeOrigin: true,
-        rewrite: (p) => `/${repoFolder}${p}`,
-      },
-    },
-  },
+  base: './',
+  // keep any existing server/proxy/repoFolder options below as they are
 })
