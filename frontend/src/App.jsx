@@ -4,6 +4,19 @@ import { api } from './api.js'
 const isStaging = window.location.hostname.includes('-dev.')
 const PAGE_SIZE = 20
 
+const TEST_ACCOUNTS = [
+  {
+    label: 'Coop Staff',
+    email: 'staff@kuryentealert.local',
+    password: 'password123',
+  },
+  {
+    label: 'Resident (Patag)',
+    email: 'juan@kuryentealert.local',
+    password: 'password123',
+  },
+]
+
 const emptyFeeder = { id: null, name: '', barangays_served: '' }
 const emptyInterruption = {
   id: null,
@@ -30,6 +43,10 @@ function paginate(items, page) {
   }
 }
 
+function normalizeBarangay(value) {
+  return String(value || '').trim().toLowerCase()
+}
+
 export default function App() {
   const [user, setUser] = useState(null)
   const [authChecked, setAuthChecked] = useState(false)
@@ -40,7 +57,6 @@ export default function App() {
 
   const [feeders, setFeeders] = useState([])
   const [interruptions, setInterruptions] = useState([])
-  const [barangayResult, setBarangayResult] = useState(null)
   const [reports, setReports] = useState([])
 
   const [selectedBarangay, setSelectedBarangay] = useState('')
@@ -73,12 +89,55 @@ export default function App() {
     return Array.from(set).sort((a, b) => a.localeCompare(b))
   }, [feeders, user])
 
+  const filteredInterruptions = useMemo(() => {
+    const q = normalizeBarangay(searchQuery)
+    return interruptions
+      .filter((item) => {
+        if (!q) return true
+        const hay = [
+          item.title,
+          item.description,
+          item.feeder_name,
+          item.barangays_served,
+          item.status,
+        ]
+          .map((v) => String(v || '').toLowerCase())
+          .join(' ')
+        return hay.includes(q)
+      })
+      .map((item) => {
+        const linked = reports.filter(
+          (r) => Number(r.interruption_id) === Number(item.id)
+        )
+        return {
+          ...item,
+          grouped_reports: linked,
+        }
+      })
+  }, [interruptions, reports, searchQuery])
+
+  const barangayResult = useMemo(() => {
+    const target = normalizeBarangay(selectedBarangay)
+    if (!target) return null
+    const groupedOutageReports = reports.filter(
+      (r) => normalizeBarangay(r.barangay) === target
+    )
+    return {
+      barangay: selectedBarangay.trim(),
+      interruptions: filteredInterruptions,
+      grouped_outage_reports: groupedOutageReports,
+    }
+  }, [selectedBarangay, filteredInterruptions, reports])
+
   async function loadSession() {
     try {
       const res = await api.get('auth.php')
       setUser(res.user || null)
       if (res.user?.barangay) {
-        setReportForm((prev) => ({ ...prev, barangay: prev.barangay || res.user.barangay }))
+        setReportForm((prev) => ({
+          ...prev,
+          barangay: prev.barangay || res.user.barangay,
+        }))
       }
     } catch {
       setUser(null)
@@ -87,25 +146,28 @@ export default function App() {
     }
   }
 
-  async function loadPublicData(brgy = selectedBarangay, upcoming = onlyCurrentUpcoming, st = statusFilter, q = searchQuery) {
+  async function loadPublicData(
+    brgy = selectedBarangay,
+    upcoming = onlyCurrentUpcoming,
+    st = statusFilter
+  ) {
     const feederPromise = api.get('feeders.php')
     const params = new URLSearchParams()
     if (brgy.trim()) params.set('barangay', brgy.trim())
     if (upcoming) params.set('scope', 'current_upcoming')
     if (st) params.set('status', st)
-    if (q.trim()) params.set('q', q.trim())
 
     const queryString = params.toString()
-    const intPromise = api.get(queryString ? `interruptions.php?${queryString}` : 'interruptions.php')
+    const intPromise = api.get(
+      queryString ? `interruptions.php?${queryString}` : 'interruptions.php'
+    )
 
     const [feederRows, intData] = await Promise.all([feederPromise, intPromise])
     setFeeders(Array.isArray(feederRows) ? feederRows : [])
 
-    if (brgy.trim() && intData && !Array.isArray(intData)) {
-      setBarangayResult(intData)
-      setInterruptions(Array.isArray(intData.interruptions) ? intData.interruptions : [])
+    if (intData && !Array.isArray(intData) && Array.isArray(intData.interruptions)) {
+      setInterruptions(intData.interruptions)
     } else {
-      setBarangayResult(null)
       setInterruptions(Array.isArray(intData) ? intData : [])
     }
   }
@@ -149,12 +211,19 @@ export default function App() {
     ;(async () => {
       try {
         setError('')
-        await loadPublicData(selectedBarangay, onlyCurrentUpcoming, statusFilter, searchQuery)
+        await loadPublicData(selectedBarangay, onlyCurrentUpcoming, statusFilter)
       } catch (e) {
         setError(e.message)
       }
     })()
-  }, [selectedBarangay, onlyCurrentUpcoming, statusFilter, searchQuery])
+  }, [selectedBarangay, onlyCurrentUpcoming, statusFilter])
+
+  function applyTestCredentials(account) {
+    setLoginEmail(account.email)
+    setLoginPassword(account.password)
+    setError('')
+    setNotice(`Filled ${account.label} test credentials (${account.email}). Click "Sign in" to log in.`)
+  }
 
   async function handleLogin(e) {
     e.preventDefault()
@@ -304,7 +373,9 @@ export default function App() {
         barangay: reportForm.barangay,
         details: reportForm.details,
         description: reportForm.details,
-        interruption_id: reportForm.interruption_id ? Number(reportForm.interruption_id) : null,
+        interruption_id: reportForm.interruption_id
+          ? Number(reportForm.interruption_id)
+          : null,
       })
       setReportForm((prev) => ({ ...prev, details: '', interruption_id: '' }))
       setNotice('Outage report submitted.')
@@ -345,7 +416,10 @@ export default function App() {
     }
   }
 
-  const pagedInterruptions = useMemo(() => paginate(interruptions, page), [interruptions, page])
+  const pagedInterruptions = useMemo(
+    () => paginate(filteredInterruptions, page),
+    [filteredInterruptions, page]
+  )
 
   return (
     <main className="page">
@@ -375,25 +449,40 @@ export default function App() {
               </button>
             </div>
           ) : (
-            <form onSubmit={handleLogin} className="login-form">
-              <input
-                type="email"
-                value={loginEmail}
-                onChange={(e) => setLoginEmail(e.target.value)}
-                placeholder="Email"
-                required
-              />
-              <input
-                type="password"
-                value={loginPassword}
-                onChange={(e) => setLoginPassword(e.target.value)}
-                placeholder="Password"
-                required
-              />
-              <button type="submit" className="btn primary" disabled={loginBusy}>
-                {loginBusy ? 'Signing in...' : 'Sign in'}
-              </button>
-            </form>
+            <div className="login-panel">
+              <form onSubmit={handleLogin} className="login-form">
+                <input
+                  type="email"
+                  value={loginEmail}
+                  onChange={(e) => setLoginEmail(e.target.value)}
+                  placeholder="Email"
+                  required
+                />
+                <input
+                  type="password"
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                  placeholder="Password"
+                  required
+                />
+                <button type="submit" className="btn primary" disabled={loginBusy}>
+                  {loginBusy ? 'Signing in...' : 'Sign in'}
+                </button>
+              </form>
+              <div className="test-credentials">
+                <span className="muted-inline">Test accounts (pre-seeded):</span>
+                {TEST_ACCOUNTS.map((acc) => (
+                  <button
+                    key={acc.email}
+                    type="button"
+                    className="btn ghost"
+                    onClick={() => applyTestCredentials(acc)}
+                  >
+                    Fill {acc.label}: {acc.email} / {acc.password}
+                  </button>
+                ))}
+              </div>
+            </div>
           )}
         </div>
       </header>
@@ -455,7 +544,10 @@ export default function App() {
             <input
               type="search"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value)
+                setPage(1)
+              }}
               placeholder="Title, feeder, barangay..."
             />
           </label>
@@ -473,9 +565,9 @@ export default function App() {
         {barangayResult && (
           <div className="grouped-panel">
             <h3>
-              Area Summary: {barangayResult.barangay} ({(barangayResult.grouped_outage_reports || []).length} report(s) in barangay)
+              Area Summary: {barangayResult.barangay} ({barangayResult.grouped_outage_reports.length} report(s) in barangay)
             </h3>
-            {(barangayResult.grouped_outage_reports || []).length === 0 ? (
+            {barangayResult.grouped_outage_reports.length === 0 ? (
               <p className="muted">No outage reports filed for {barangayResult.barangay}.</p>
             ) : (
               <ul className="grouped-list">
@@ -483,7 +575,9 @@ export default function App() {
                   <li key={rep.id}>
                     <span className={`badge status-${rep.status}`}>{rep.status}</span>{' '}
                     <strong>{rep.barangay}:</strong> {rep.details ?? rep.description}
-                    {rep.interruption_id ? ` (Linked to interruption #${rep.interruption_id})` : ' (Grouped in barangay)'}
+                    {rep.interruption_id
+                      ? ` (Linked to interruption #${rep.interruption_id})`
+                      : ' (Grouped in barangay)'}
                   </li>
                 ))}
               </ul>
@@ -518,7 +612,8 @@ export default function App() {
                       <ul>
                         {item.grouped_reports.map((gr) => (
                           <li key={gr.id}>
-                            <span className={`badge status-${gr.status}`}>{gr.status}</span> {gr.details ?? gr.description}
+                            <span className={`badge status-${gr.status}`}>{gr.status}</span>{' '}
+                            {gr.details ?? gr.description}
                           </li>
                         ))}
                       </ul>
@@ -546,7 +641,9 @@ export default function App() {
                             feeder_id: String(item.feeder_id),
                             title: item.title,
                             description: item.description || '',
-                            scheduled_date: String(item.scheduled_date || '').slice(0, 16),
+                            scheduled_date: String(item.scheduled_date || '')
+                              .replace(' ', 'T')
+                              .slice(0, 16),
                             status: item.status,
                           })
                         }
@@ -569,7 +666,7 @@ export default function App() {
               )}
             </div>
 
-            {interruptions.length > PAGE_SIZE && (
+            {filteredInterruptions.length > PAGE_SIZE && (
               <div className="pagination">
                 <button
                   type="button"
@@ -580,13 +677,16 @@ export default function App() {
                   Previous
                 </button>
                 <span>
-                  Page {pagedInterruptions.safePage} of {pagedInterruptions.totalPages} ({interruptions.length} total)
+                  Page {pagedInterruptions.safePage} of {pagedInterruptions.totalPages} (
+                  {filteredInterruptions.length} total)
                 </span>
                 <button
                   type="button"
                   className="btn ghost"
                   disabled={pagedInterruptions.safePage >= pagedInterruptions.totalPages}
-                  onClick={() => setPage((p) => Math.min(pagedInterruptions.totalPages, p + 1))}
+                  onClick={() =>
+                    setPage((p) => Math.min(pagedInterruptions.totalPages, p + 1))
+                  }
                 >
                   Next
                 </button>
@@ -625,7 +725,9 @@ export default function App() {
               Link to Interruption (optional){' '}
               <select
                 value={reportForm.interruption_id}
-                onChange={(e) => setReportForm({ ...reportForm, interruption_id: e.target.value })}
+                onChange={(e) =>
+                  setReportForm({ ...reportForm, interruption_id: e.target.value })
+                }
               >
                 <option value="">Auto-group with ongoing barangay interruption</option>
                 {interruptions.map((intItem) => (
@@ -663,7 +765,7 @@ export default function App() {
                   <th>Details</th>
                   {isStaff && <th>Reporter</th>}
                   <th>Status</th>
-                  <th>Actions</th>
+                  {isStaff && <th>Actions</th>}
                 </tr>
               </thead>
               <tbody>
@@ -678,8 +780,8 @@ export default function App() {
                     <td>
                       <span className={`badge status-${rep.status}`}>{rep.status}</span>
                     </td>
-                    <td className="actions">
-                      {isStaff && (
+                    {isStaff && (
+                      <td className="actions">
                         <select
                           aria-label={`Report ${rep.id} status`}
                           value={rep.status}
@@ -689,20 +791,20 @@ export default function App() {
                           <option value="linked_to_interruption">linked_to_interruption</option>
                           <option value="resolved">resolved</option>
                         </select>
-                      )}
-                      <button
-                        type="button"
-                        className="btn danger"
-                        onClick={() => deleteReport(rep.id)}
-                      >
-                        Delete
-                      </button>
-                    </td>
+                        <button
+                          type="button"
+                          className="btn danger"
+                          onClick={() => deleteReport(rep.id)}
+                        >
+                          Delete
+                        </button>
+                      </td>
+                    )}
                   </tr>
                 ))}
                 {reports.length === 0 && (
                   <tr>
-                    <td colSpan={isStaff ? 6 : 5} className="muted">
+                    <td colSpan={isStaff ? 6 : 4} className="muted">
                       No outage reports to display.
                     </td>
                   </tr>
