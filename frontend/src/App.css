@@ -136,25 +136,15 @@ body {
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
 }
 
-/* Main Page Container & Grid */
+/* Main Page Container */
 .page-container {
   max-width: 1180px;
+  width: 100%;
   margin: 0 auto;
   padding: 2rem 1.5rem 4.5rem;
 }
 
-.main-grid {
-  display: grid;
-  grid-template-columns: 1.35fr 1fr;
-  gap: 1.5rem;
-  align-items: start;
-  width: 100%;
-}
-
 @media (max-width: 920px) {
-  .main-grid {
-    grid-template-columns: 1fr;
-  }
   .nav-links {
     display: none;
   }
@@ -167,7 +157,6 @@ body {
   padding: 1.45rem;
   box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
   margin-bottom: 1.5rem;
-  width: 100%;
 }
 
 .card-title-row {
@@ -186,12 +175,12 @@ body {
   color: var(--navy-dark);
 }
 
-/* Alert Banner (Stack cleanly above login card without overlapping) */
+/* Alert Banner (Cleanly centered above login card, never overlapping) */
 .alert {
-  position: static;
-  float: none;
-  clear: both;
-  display: block;
+  position: static !important;
+  float: none !important;
+  clear: both !important;
+  display: block !important;
   width: 100%;
   max-width: 440px;
   margin: -1.75rem auto 1.25rem;
@@ -214,13 +203,47 @@ body {
   border: 1px solid #fca5a5;
 }
 
-/* Login Card (Keep original size & centered overlap) */
+/* Compact Centered Login Card */
 .login-card {
   max-width: 440px;
   width: 100%;
   margin: -3rem auto 2rem;
   position: relative;
   z-index: 10;
+}
+
+/* Centered Interruptions & Stacked Sections */
+.main-grid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  margin: 0 auto;
+  gap: 1.5rem;
+}
+
+#advisories.card {
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.side-column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  gap: 1.5rem;
+}
+
+.side-column > .card,
+.side-column > #management,
+.side-column > #management > .card {
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
 }
 
 /* Form Controls & Buttons */
@@ -284,6 +307,11 @@ textarea:focus {
 .btn-sm {
   padding: 0.36rem 0.7rem;
   font-size: 0.78rem;
+}
+
+#advisories .btn {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 /* Status Badges */
@@ -439,91 +467,4 @@ td {
 .actions select {
   width: auto;
   margin-bottom: 0;
-}
-
-#advisories .btn {
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-/* I-center nang buo ang Interruptions & Barangay Area Check card */
-.page-container > .alert,
-.page-container .alert,
-.alert {
-  position: static !important;
-  float: none !important;
-  clear: both !important;
-  display: block !important;
-  width: 100% !important;
-  max-width: 440px !important;
-  margin: 0 auto 12px auto !important;
-  box-sizing: border-box !important;
-}
-
-section.card.login-card,
-.login-card {
-  width: 100% !important;
-  max-width: 440px !important;
-  margin: 0 auto 24px auto !important;
-  position: static !important;
-  float: none !important;
-  box-sizing: border-box !important;
-}
-
-.main-grid {
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  justify-content: center !important;
-  width: 100% !important;
-  max-width: 100% !important;
-  margin: 0 auto !important;
-  padding-bottom: 72px !important;
-  box-sizing: border-box !important;
-}
-
-.main-grid > .side-column {
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  width: 100% !important;
-  max-width: 960px !important;
-  margin: 0 auto !important;
-  box-sizing: border-box !important;
-}
-
-#advisories.card,
-.main-grid > #advisories,
-.main-grid > section.card {
-  display: block !important;
-  width: 100% !important;
-  max-width: 960px !important;
-  margin-left: auto !important;
-  margin-right: auto !important;
-  float: none !important;
-  position: static !important;
-  box-sizing: border-box !important;
-}
-
-#advisories .btn {
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.page-container .main-grid {
-  display: block !important;
-  width: 100% !important;
-  max-width: 100% !important;
-  margin: 0 auto 72px auto !important;
-}
-
-.page-container .main-grid > #advisories,
-.page-container .main-grid > #advisories.card {
-  display: block !important;
-  width: 100% !important;
-  max-width: 960px !important;
-  margin: 0 auto !important;
-  float: none !important;
-  position: relative !important;
-  left: auto !important;
-  right: auto !important;
 }
