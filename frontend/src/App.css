@@ -508,3 +508,22 @@ section.card.login-card,
   white-space: nowrap;
   flex-shrink: 0;
 }
+
+.page-container .main-grid {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 auto 72px auto !important;
+}
+
+.page-container .main-grid > #advisories,
+.page-container .main-grid > #advisories.card {
+  display: block !important;
+  width: 100% !important;
+  max-width: 960px !important;
+  margin: 0 auto !important;
+  float: none !important;
+  position: relative !important;
+  left: auto !important;
+  right: auto !important;
+}
