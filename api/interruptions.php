@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/auth.php';
 
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 $id = isset($_GET['id']) ? (int)$_GET['id'] : null;
@@ -41,6 +41,7 @@ switch ($method) {
         json_out($stmt->fetchAll());
 
     case 'POST':
+        require_staff();
         $input = json_decode(file_get_contents('php://input') ?: '{}', true) ?? [];
         $feederId = (int)($input['feeder_id'] ?? 0);
         $title = trim((string)($input['title'] ?? ''));
@@ -60,6 +61,7 @@ switch ($method) {
         json_out(['id' => (int)db()->lastInsertId(), 'created' => true], 201);
 
     case 'PUT':
+        require_staff();
         if (!$id || $id <= 0) {
             json_out(['error' => 'Missing or invalid id'], 400);
         }
@@ -88,6 +90,7 @@ switch ($method) {
         json_out(['id' => $id, 'updated' => true]);
 
     case 'DELETE':
+        require_staff();
         if (!$id || $id <= 0) {
             json_out(['error' => 'Missing or invalid id'], 400);
         }

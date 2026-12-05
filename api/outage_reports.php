@@ -3,11 +3,13 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/auth.php';
 
-$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';$id = isset($_GET['id']) ? (int)$_GET['id'] : null;
+$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+$id = isset($_GET['id']) ? (int)$_GET['id'] : null;
 
 switch ($method) {
     case 'GET':
-        $user = current_user();$sql = 'SELECT r.id,
+        $user = current_user();
+        $sql = 'SELECT r.id,
                        r.resident_id,
                        r.resident_id AS user_id,
                        u.full_name AS reporter_name,
@@ -23,19 +25,23 @@ switch ($method) {
                 WHERE 1=1';
         $params = [];
 
-        if ($user && ($user['role'] ?? '') === 'resident') {$sql .= ' AND r.resident_id = ?';
+        if ($user && ($user['role'] ?? '') === 'resident') {
+            $sql .= ' AND r.resident_id = ?';
             $params[] = (int)$user['id'];
         }
 
-        if (!empty($_GET['interruption_id'])) {$sql .= ' AND r.interruption_id = ?';
+        if (!empty($_GET['interruption_id'])) {
+            $sql .= ' AND r.interruption_id = ?';
             $params[] = (int)$_GET['interruption_id'];
         }
 
-        if (!empty($_GET['barangay'])) {$sql .= ' AND r.barangay = ?';
+        if (!empty($_GET['barangay'])) {
+            $sql .= ' AND r.barangay = ?';
             $params[] = trim((string)$_GET['barangay']);
         }
 
-        if (!empty($_GET['status'])) {$sql .= ' AND r.status = ?';
+        if (!empty($_GET['status'])) {
+            $sql .= ' AND r.status = ?';
             $params[] = trim((string)$_GET['status']);
         }
 
@@ -46,48 +52,76 @@ switch ($method) {
 
     case 'POST':
         $user = current_user();
-        $input = json_decode(file_get_contents('php://input') ?: '{}', true) ?? [];$barangay = trim((string)($input['barangay'] ?? ($user['barangay'] ?? '')));
-        $description = trim((string)($input['description'] ?? ($input['details'] ?? '')));$interruptionId = isset($input['interruption_id']) &&$input['interruption_id'] !== ''
-            ? (int)$input['interruption_id']
-            : null;
-        $residentId =$user ? (int)$user['id'] : (isset($input['resident_id']) && $input['resident_id'] !== '' ? (int)$input['resident_id'] : null);
-
-        if ($residentId === null or $residentId <= 0) {$fallbackStmt = db()->query("SELECT id FROM users WHERE role = 'resident' ORDER BY id ASC LIMIT 1");
-            $fallbackId =$fallbackStmt->fetchColumn();
-            if ($fallbackId === false) {$fallbackId = db()->query("SELECT id FROM users ORDER BY id ASC LIMIT 1")->fetchColumn();
-            }
-            $residentId = $fallbackId !== false ? (int)$fallbackId : null;
+        if (!$user) {
+            json_out(['error' => 'Authentication required to submit outage report'], 401);
         }
 
-        if ($barangay === '' or$description === '') {
+        $input = json_decode(file_get_contents('php://input') ?: '{}', true) ?? [];
+        $barangay = trim((string)($input['barangay'] ?? ($user['barangay'] ?? '')));
+        $description = trim((string)($input['description'] ?? ($input['details'] ?? '')));
+        $interruptionId = isset($input['interruption_id']) && $input['interruption_id'] !== ''
+            ? (int)$input['interruption_id']
+            : null;
+        $residentId = (int)$user['id'];
+
+        if ($barangay === '' || $description === '') {
             json_out(['error' => 'barangay and description are required'], 400);
         }
 
-        if ($residentId === null) {
-            json_out(['error' => 'No valid user account found for outage report'], 400);
+        $status = 'open';
+        if ($interruptionId === null) {
+            $findStmt = db()->prepare(
+                "SELECT i.id
+                 FROM interruptions i
+                 INNER JOIN feeders f ON f.id = i.feeder_id
+                 WHERE i.status = 'ongoing'
+                   AND LOWER(f.barangays_served) LIKE LOWER(?)
+                 ORDER BY i.scheduled_date DESC, i.id DESC
+                 LIMIT 1"
+            );
+            $findStmt->execute(['%' . $barangay . '%']);
+            $matchedId = $findStmt->fetchColumn();
+            if ($matchedId !== false) {
+                $interruptionId = (int)$matchedId;
+                $status = 'linked_to_interruption';
+            }
+        } else {
+            $status = 'linked_to_interruption';
         }
 
-        $stmt = db()->prepare( 'INSERT INTO outage_reports (resident_id, interruption_id, barangay, description, status) VALUES (?, ?, ?, ?, ?)' );$stmt->execute([$residentId,$interruptionId, $barangay,$description, 'open']);
-        json_out(['id' => (int)db()->lastInsertId(), 'created' => true], 201);
+        $stmt = db()->prepare(
+            'INSERT INTO outage_reports (resident_id, interruption_id, barangay, description, status)
+             VALUES (?, ?, ?, ?, ?)'
+        );
+        $stmt->execute([$residentId, $interruptionId, $barangay, $description, $status]);
+        json_out([
+            'id' => (int)db()->lastInsertId(),
+            'interruption_id' => $interruptionId,
+            'status' => $status,
+            'created' => true,
+        ], 201);
 
     case 'PUT':
         require_staff();
-        if (!$id or$id <= 0) {
+        if (!$id || $id <= 0) {
             json_out(['error' => 'Missing or invalid id'], 400);
         }
-        $input = json_decode(file_get_contents('php://input') ?: '{}', true) ?? [];$status = trim((string)($input['status'] ?? 'open'));$rawDesc = $input['description'] ?? ($input['details'] ?? null);
+        $input = json_decode(file_get_contents('php://input') ?: '{}', true) ?? [];
+        $status = trim((string)($input['status'] ?? 'open'));
+        $rawDesc = $input['description'] ?? ($input['details'] ?? null);
         $description = $rawDesc !== null ? trim((string)$rawDesc) : null;
-        $interruptionId = array_key_exists('interruption_id',$input)
+        $interruptionId = array_key_exists('interruption_id', $input)
             ? ($input['interruption_id'] !== null && $input['interruption_id'] !== '' ? (int)$input['interruption_id'] : null)
             : null;
 
-        if ($description !== null) {$stmt = db()->prepare(
+        if ($description !== null) {
+            $stmt = db()->prepare(
                 'UPDATE outage_reports SET status = ?, description = ?, interruption_id = ? WHERE id = ?'
             );
-            $stmt->execute([$status,$description, $interruptionId,$id]);
+            $stmt->execute([$status, $description, $interruptionId, $id]);
         } else {
             $stmt = db()->prepare('UPDATE outage_reports SET status = ? WHERE id = ?');
-            $stmt->execute([$status,$id]);
+            $stmt->execute([$status, $id]);
         }
 
         if ($stmt->rowCount() === 0) {
@@ -98,7 +132,10 @@ switch ($method) {
 
     case 'DELETE':
         require_staff();
-        if (!$id or $id <= 0) { json_out(['error' => 'Missing or invalid id'], 400); }$stmt = db()->prepare('DELETE FROM outage_reports WHERE id = ?');
+        if (!$id || $id <= 0) {
+            json_out(['error' => 'Missing or invalid id'], 400);
+        }
+        $stmt = db()->prepare('DELETE FROM outage_reports WHERE id = ?');
         $stmt->execute([$id]);
 
         if ($stmt->rowCount() === 0) {
