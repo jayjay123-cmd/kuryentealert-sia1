@@ -445,3 +445,66 @@ td {
   white-space: nowrap;
   flex-shrink: 0;
 }
+/* I-center nang buo ang Interruptions & Barangay Area Check card */
+.page-container > .alert,
+.page-container .alert,
+.alert {
+  position: static !important;
+  float: none !important;
+  clear: both !important;
+  display: block !important;
+  width: 100% !important;
+  max-width: 440px !important;
+  margin: 0 auto 12px auto !important;
+  box-sizing: border-box !important;
+}
+
+section.card.login-card,
+.login-card {
+  width: 100% !important;
+  max-width: 440px !important;
+  margin: 0 auto 24px auto !important;
+  position: static !important;
+  float: none !important;
+  box-sizing: border-box !important;
+}
+
+.main-grid {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 auto !important;
+  padding-bottom: 72px !important;
+  box-sizing: border-box !important;
+}
+
+.main-grid > .side-column {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  width: 100% !important;
+  max-width: 960px !important;
+  margin: 0 auto !important;
+  box-sizing: border-box !important;
+}
+
+#advisories.card,
+.main-grid > #advisories,
+.main-grid > section.card {
+  display: block !important;
+  width: 100% !important;
+  max-width: 960px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  float: none !important;
+  position: static !important;
+  box-sizing: border-box !important;
+}
+
+#advisories .btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
