@@ -23,15 +23,28 @@ function db(): PDO {
     }
 
     $cfg = load_config();
+
+    $host = (string)($cfg['host'] ?? $cfg['db_host'] ?? $cfg['server'] ?? getenv('DB_HOST') ?: '127.0.0.1');
+    $port = (int)($cfg['port'] ?? $cfg['db_port'] ?? getenv('DB_PORT') ?: 3306);
+    $dbname = (string)($cfg['dbname'] ?? $cfg['db_name'] ?? $cfg['database'] ?? $cfg['name'] ?? getenv('DB_NAME') ?: '');
+    $user = (string)($cfg['user'] ?? $cfg['username'] ?? $cfg['db_user'] ?? getenv('DB_USER') ?: '');
+    $pass = (string)($cfg['pass'] ?? $cfg['password'] ?? $cfg['db_pass'] ?? getenv('DB_PASS') ?: '');
+
+    if ($dbname === '' || $user === '') {
+        json_out([
+            'error' => 'Database config missing user or dbname. Keys found: ' . implode(', ', array_keys($cfg))
+        ], 500);
+    }
+
     $dsn = sprintf(
         'mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4',
-        $cfg['host'] ?? '127.0.0.1',
-        (int)($cfg['port'] ?? 3306),
-        $cfg['dbname'] ?? 'kuryentealert_db'
+        $host,
+        $port,
+        $dbname
     );
 
     try {
-        $pdo = new PDO($dsn, $cfg['user'] ?? 'root', $cfg['pass'] ?? '', [
+        $pdo = new PDO($dsn, $user, $pass, [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES => false,
