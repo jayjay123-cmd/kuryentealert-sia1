@@ -422,7 +422,7 @@ td {
   transform: none !important;
   max-width: 100%;
 }
-/* Ilagay sa dulo ng frontend/src/App.css */
+
 .interruptions-section,
 .area-check-card,
 .interruptions-card {
@@ -437,6 +437,43 @@ td {
 .interruptions-section button,
 .area-check-card button,
 .interruptions-card button {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.page-container > .alert {
+  position: static !important;
+  float: none !important;
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto 14px auto;
+  box-sizing: border-box;
+  clear: both;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 960px;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  box-sizing: border-box;
+}
+
+.main-grid {
+  width: 100%;
+  max-width: 960px;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  padding-bottom: 72px;
+  box-sizing: border-box;
+}
+
+#advisories.card {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+#advisories .btn {
   white-space: nowrap;
   flex-shrink: 0;
 }
