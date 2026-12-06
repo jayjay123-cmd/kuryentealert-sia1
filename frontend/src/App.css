@@ -43,7 +43,6 @@ body {
   line-height: 1.5;
 }
 
-/* Scroll offset para hindi matakpan ng sticky header ang section titles */
 [id],
 #advisories,
 #management,
@@ -68,7 +67,6 @@ div[id] {
   box-shadow: 0 4px 16px rgba(15, 23, 42, 0.16);
 }
 
-/* Styled Navigation Pills (Interruptions, Outage Reports, Staff Console) */
 .nav-links {
   display: flex;
   align-items: center;
@@ -265,7 +263,6 @@ div[id] {
   z-index: 10;
 }
 
-/* Pantay na laki at taas ng mga buttons sa login card at test credentials */
 .login-card .btn,
 .login-card button[class*="btn"],
 .test-credentials .btn,
