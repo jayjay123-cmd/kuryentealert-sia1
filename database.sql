@@ -61,8 +61,9 @@ CREATE TABLE IF NOT EXISTS `outage_reports` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 INSERT IGNORE INTO `feeders` (`id`, `name`, `barangays_served`, `created_at`) VALUES
-(1, 'Feeder 1', 'Patag, Poblacion, Igpit', '2026-11-25 09:37:20'),
-(2, 'Feeder 2', 'Bonbon, Barra, Malanang', '2026-11-25 09:37:20');
+(1, 'Feeder 1 - Poblacion & Coastal', 'Poblacion, Barra, Igpit, Patag, Taboc', '2026-11-25 09:37:20'),
+(2, 'Feeder 2 - West & Valley', 'Bonbon, Luyongbonbon, Awang, Malanang', '2026-11-25 09:37:20'),
+(3, 'Feeder 3 - East & Upland', 'Bagocboc, Cauyonan, Limonda, Nangcaon, Tingalan', '2026-11-25 09:37:20');
 
 INSERT IGNORE INTO `users` (`id`, `full_name`, `email`, `password_hash`, `role`, `barangay`, `created_at`) VALUES
 (1, 'Coop Dispatcher', 'staff@kuryentealert.local', '$2y$10$P8h/losZvmFl4wlJUhbyTO5139mYcBa.5HJ621xZ5P3BoP.IpvesG', 'coop_staff', NULL, '2026-11-25 09:37:20'),
