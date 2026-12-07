@@ -75,6 +75,7 @@ export default function App() {
 
   const isStaff = user?.role === 'coop_staff'
   const isLoggedIn = Boolean(user)
+  const isGuestView = authChecked && !isLoggedIn
 
   const barangayOptions = useMemo(() => {
     const set = new Set()
@@ -422,7 +423,7 @@ export default function App() {
   )
 
   return (
-    <div className="page">
+    <div className={`page ${isGuestView ? 'guest-fullscreen-page' : ''}`}>
       {isStaging && (
         <div className="banner-staging">
           STAGING: this is your dev branch, not the released version
@@ -458,569 +459,697 @@ export default function App() {
         </div>
       </header>
 
-      <section className="hero-section">
-        <div className="hero-inner">
-          <h1>Power Interruption Notices &amp; Barangay Outage Reporting</h1>
-          <p>
-            Check active power advisories per feeder or submit resident outage reports
-            quickly for faster dispatch coordination.
-          </p>
-          <a href="#advisories" className="btn btn-lime">
-            Check Area Advisories
-          </a>
-        </div>
-      </section>
+      {!isGuestView && (
+        <section className="hero-section">
+          <div className="hero-inner">
+            <h1>Power Interruption Notices &amp; Barangay Outage Reporting</h1>
+            <p>
+              Check active power advisories per feeder or submit resident outage reports
+              quickly for faster dispatch coordination.
+            </p>
+            <a href="#advisories" className="btn btn-lime">
+              Check Area Advisories
+            </a>
+          </div>
+        </section>
+      )}
 
-      <main className="page-container">
+      <main className={`page-container ${isGuestView ? 'guest-main-container' : ''}`}>
         {error && <div className="alert error">{error}</div>}
         {notice && <div className="alert ok">{notice}</div>}
 
-        {!isLoggedIn && authChecked && (
-          <section className="card login-card">
-            <div className="card-title-row">
-              <h2>Account Sign In</h2>
-            </div>
-            <p className="muted">
-              Sign in as Coop Staff to manage advisories and feeders, or as Resident to file and track outage reports.
-            </p>
-            <form onSubmit={handleLogin} className="login-form">
-              <input
-                type="email"
-                value={loginEmail}
-                onChange={(e) => setLoginEmail(e.target.value)}
-                placeholder="Email"
-                required
-              />
-              <input
-                type="password"
-                value={loginPassword}
-                onChange={(e) => setLoginPassword(e.target.value)}
-                placeholder="Password"
-                required
-              />
-              <button type="submit" className="btn btn-lime" disabled={loginBusy}>
-                {loginBusy ? 'Signing in...' : 'Sign in'}
-              </button>
-            </form>
-            <div className="test-credentials">
-              <span className="muted-inline">Test accounts (pre-seeded):</span>
-              {TEST_ACCOUNTS.map((acc) => (
-                <button
-                  key={acc.email}
-                  type="button"
-                  className="btn btn-navy btn-sm"
-                  onClick={() => applyTestCredentials(acc)}
-                >
-                  Fill {acc.label}: {acc.email} / {acc.password}
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
-
-        <div className="main-grid">
-          <section id="advisories" className="card">
-            <div className="card-title-row">
-              <div>
-                <h2>Interruptions &amp; Barangay Area Check</h2>
-                <p className="muted">
-                  Choose a barangay to check current or upcoming interruptions and view outage reports grouped in that area.
-                </p>
+        {isGuestView ? (
+          <div className="guest-workspace">
+            <section className="card login-card guest-login-card">
+              <div className="card-title-row">
+                <h2>Account Sign In</h2>
               </div>
-              {selectedBarangay && (
-                <button
-                  type="button"
-                  className="btn btn-navy btn-sm"
-                  onClick={() => {
-                    setSelectedBarangay('')
-                    setOnlyCurrentUpcoming(false)
-                  }}
-                >
-                  Show all barangays
+              <p className="muted">
+                Sign in as Coop Staff to manage advisories and feeders, or as Resident to file and track outage reports.
+              </p>
+              <form onSubmit={handleLogin} className="login-form">
+                <input
+                  type="email"
+                  value={loginEmail}
+                  onChange={(e) => setLoginEmail(e.target.value)}
+                  placeholder="Email"
+                  required
+                />
+                <input
+                  type="password"
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                  placeholder="Password"
+                  required
+                />
+                <button type="submit" className="btn btn-lime" disabled={loginBusy}>
+                  {loginBusy ? 'Signing in...' : 'Sign in'}
                 </button>
-              )}
-            </div>
+              </form>
+              <div className="test-credentials">
+                <span className="muted-inline">Test accounts (pre-seeded):</span>
+                {TEST_ACCOUNTS.map((acc) => (
+                  <button
+                    key={acc.email}
+                    type="button"
+                    className="btn btn-navy btn-sm"
+                    onClick={() => applyTestCredentials(acc)}
+                  >
+                    Fill {acc.label}: {acc.email} / {acc.password}
+                  </button>
+                ))}
+              </div>
+            </section>
 
-            <div className="filters-grid">
-              <label>
-                Barangay{' '}
-                <select
-                  value={selectedBarangay}
-                  onChange={(e) => setSelectedBarangay(e.target.value)}
-                >
-                  <option value="">All barangays</option>
-                  {barangayOptions.map((b) => (
-                    <option key={b} value={b}>
-                      {b}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label>
-                Status{' '}
-                <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-                  <option value="">All statuses</option>
-                  <option value="scheduled">scheduled</option>
-                  <option value="ongoing">ongoing</option>
-                  <option value="restored">restored</option>
-                  <option value="cancelled">cancelled</option>
-                </select>
-              </label>
-
-              <label>
-                Search{' '}
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => {
-                    setSearchQuery(e.target.value)
-                    setPage(1)
-                  }}
-                  placeholder="Title, feeder, barangay..."
-                />
-              </label>
-
-              <label className="checkbox-row">
-                <input
-                  type="checkbox"
-                  checked={onlyCurrentUpcoming}
-                  onChange={(e) => setOnlyCurrentUpcoming(e.target.checked)}
-                />
-                <span>Current &amp; upcoming only</span>
-              </label>
-            </div>
-
-            {barangayResult && (
-              <div className="grouped-panel">
-                <h3>
-                  Area Summary: {barangayResult.barangay} ({barangayResult.grouped_outage_reports.length} report(s) in barangay)
-                </h3>
-                {barangayResult.grouped_outage_reports.length === 0 ? (
-                  <p className="muted">No outage reports filed for {barangayResult.barangay}.</p>
-                ) : (
-                  <ul className="grouped-list">
-                    {barangayResult.grouped_outage_reports.map((rep) => (
-                      <li key={rep.id}>
-                        <span className={`badge badge-${rep.status}`}>{rep.status}</span>{' '}
-                        <strong>{rep.barangay}:</strong> {rep.details ?? rep.description}
-                        {rep.interruption_id
-                          ? ` (Linked to interruption #${rep.interruption_id})`
-                          : ' (Grouped in barangay)'}
-                      </li>
-                    ))}
-                  </ul>
+            <section id="advisories" className="card guest-advisories-card">
+              <div className="card-title-row">
+                <div>
+                  <h2>Interruptions &amp; Barangay Area Check</h2>
+                  <p className="muted">
+                    Choose a barangay to check current or upcoming interruptions and view outage reports grouped in that area.
+                  </p>
+                </div>
+                {selectedBarangay && (
+                  <button
+                    type="button"
+                    className="btn btn-navy btn-sm"
+                    onClick={() => {
+                      setSelectedBarangay('')
+                      setOnlyCurrentUpcoming(false)
+                    }}
+                  >
+                    Show all barangays
+                  </button>
                 )}
               </div>
-            )}
 
-            {loading ? (
-              <p className="muted">Loading interruptions...</p>
-            ) : (
-              <>
-                <div className="cards-list">
-                  {pagedInterruptions.rows.map((item) => (
-                    <article key={item.id} className="notice-item">
-                      <div className="notice-top">
-                        <div>
-                          <h3>{item.title}</h3>
-                          <div className="meta">
-                            <span><strong>Feeder:</strong> {item.feeder_name} </span>
-                            <span><strong>Barangays:</strong> {item.barangays_served} </span>
-                            <span><strong>Schedule:</strong> {item.scheduled_date}</span>
-                          </div>
-                        </div>
-                        <span className={`badge badge-${item.status}`}>{item.status}</span>
-                      </div>
+              <div className="filters-grid">
+                <label>
+                  Barangay{' '}
+                  <select
+                    value={selectedBarangay}
+                    onChange={(e) => setSelectedBarangay(e.target.value)}
+                  >
+                    <option value="">All barangays</option>
+                    {barangayOptions.map((b) => (
+                      <option key={b} value={b}>
+                        {b}
+                      </option>
+                    ))}
+                  </select>
+                </label>
 
-                      {item.description && <p className="desc">{item.description}</p>}
+                <label>
+                  Status{' '}
+                  <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+                    <option value="">All statuses</option>
+                    <option value="scheduled">scheduled</option>
+                    <option value="ongoing">ongoing</option>
+                    <option value="restored">restored</option>
+                    <option value="cancelled">cancelled</option>
+                  </select>
+                </label>
 
-                      {Array.isArray(item.grouped_reports) && item.grouped_reports.length > 0 && (
-                        <div className="sub-group">
-                          <strong>Grouped Outage Reports ({item.grouped_reports.length}):</strong>
-                          <ul>
-                            {item.grouped_reports.map((gr) => (
-                              <li key={gr.id}>
-                                <span className={`badge badge-${gr.status}`}>{gr.status}</span>{' '}
-                                {gr.details ?? gr.description}
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
+                <label>
+                  Search{' '}
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => {
+                      setSearchQuery(e.target.value)
+                      setPage(1)
+                    }}
+                    placeholder="Title, feeder, barangay..."
+                  />
+                </label>
 
-                      {isStaff && (
-                        <div className="actions">
-                          <select
-                            aria-label={`Status for ${item.title}`}
-                            value={item.status}
-                            onChange={(e) => quickStatusUpdate(item, e.target.value)}
-                          >
-                            <option value="scheduled">scheduled</option>
-                            <option value="ongoing">ongoing</option>
-                            <option value="restored">restored</option>
-                            <option value="cancelled">cancelled</option>
-                          </select>
-                          <button
-                            type="button"
-                            className="btn btn-navy btn-sm"
-                            onClick={() =>
-                              setInterruptionForm({
-                                id: item.id,
-                                feeder_id: String(item.feeder_id),
-                                title: item.title,
-                                description: item.description || '',
-                                scheduled_date: String(item.scheduled_date || '')
-                                  .replace(' ', 'T')
-                                  .slice(0, 16),
-                                status: item.status,
-                              })
-                            }
-                          >
-                            Edit
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-navy btn-sm"
-                            onClick={() => deleteInterruption(item.id)}
-                          >
-                            Delete
-                          </button>
-                        </div>
-                      )}
-                    </article>
-                  ))}
-                  {pagedInterruptions.rows.length === 0 && (
-                    <p className="muted">No interruptions match your current filter.</p>
+                <label className="checkbox-row">
+                  <input
+                    type="checkbox"
+                    checked={onlyCurrentUpcoming}
+                    onChange={(e) => setOnlyCurrentUpcoming(e.target.checked)}
+                  />
+                  <span>Current &amp; upcoming only</span>
+                </label>
+              </div>
+
+              {barangayResult && (
+                <div className="grouped-panel">
+                  <h3>
+                    Area Summary: {barangayResult.barangay} ({barangayResult.grouped_outage_reports.length} report(s) in barangay)
+                  </h3>
+                  {barangayResult.grouped_outage_reports.length === 0 ? (
+                    <p className="muted">No outage reports filed for {barangayResult.barangay}.</p>
+                  ) : (
+                    <ul className="grouped-list">
+                      {barangayResult.grouped_outage_reports.map((rep) => (
+                        <li key={rep.id}>
+                          <span className={`badge badge-${rep.status}`}>{rep.status}</span>{' '}
+                          <strong>{rep.barangay}:</strong> {rep.details ?? rep.description}
+                          {rep.interruption_id
+                            ? ` (Linked to interruption #${rep.interruption_id})`
+                            : ' (Grouped in barangay)'}
+                        </li>
+                      ))}
+                    </ul>
                   )}
                 </div>
+              )}
 
-                {filteredInterruptions.length > PAGE_SIZE && (
-                  <div className="pagination">
-                    <button
-                      type="button"
-                      className="btn btn-navy btn-sm"
-                      disabled={pagedInterruptions.safePage <= 1}
-                      onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    >
-                      Previous
-                    </button>
-                    <span>
-                      Page {pagedInterruptions.safePage} of {pagedInterruptions.totalPages} (
-                      {filteredInterruptions.length} total)
-                    </span>
-                    <button
-                      type="button"
-                      className="btn btn-navy btn-sm"
-                      disabled={pagedInterruptions.safePage >= pagedInterruptions.totalPages}
-                      onClick={() =>
-                        setPage((p) => Math.min(pagedInterruptions.totalPages, p + 1))
-                      }
-                    >
-                      Next
-                    </button>
+              <div className="guest-scroll-list">
+                {loading ? (
+                  <p className="muted">Loading interruptions...</p>
+                ) : (
+                  <div className="cards-list">
+                    {pagedInterruptions.rows.map((item) => (
+                      <article key={item.id} className="notice-item">
+                        <div className="notice-top">
+                          <div>
+                            <h3>{item.title}</h3>
+                            <div className="meta">
+                              <span><strong>Feeder:</strong> {item.feeder_name} </span>
+                              <span><strong>Barangays:</strong> {item.barangays_served} </span>
+                              <span><strong>Schedule:</strong> {item.scheduled_date}</span>
+                            </div>
+                          </div>
+                          <span className={`badge badge-${item.status}`}>{item.status}</span>
+                        </div>
+                        {item.description && <p className="desc">{item.description}</p>}
+                      </article>
+                    ))}
+                    {pagedInterruptions.rows.length === 0 && (
+                      <p className="muted">No interruptions match your current filter.</p>
+                    )}
                   </div>
                 )}
-              </>
-            )}
-          </section>
-
-          <div className="side-column">
-            {isLoggedIn && (
-              <section id="reports" className="card">
-                <div className="card-title-row">
-                  <div>
-                    <h2>{isStaff ? 'All Outage Reports (Staff)' : 'My Outage Reports (Resident)'}</h2>
-                    <p className="muted">
-                      {isStaff
-                        ? 'Review resident outage reports and update resolution status.'
-                        : 'File a report for your barangay and track only your own submitted reports.'}
-                    </p>
-                  </div>
+              </div>
+            </section>
+          </div>
+        ) : (
+          <div className="main-grid">
+            <section id="advisories" className="card">
+              <div className="card-title-row">
+                <div>
+                  <h2>Interruptions &amp; Barangay Area Check</h2>
+                  <p className="muted">
+                    Choose a barangay to check current or upcoming interruptions and view outage reports grouped in that area.
+                  </p>
                 </div>
+                {selectedBarangay && (
+                  <button
+                    type="button"
+                    className="btn btn-navy btn-sm"
+                    onClick={() => {
+                      setSelectedBarangay('')
+                      setOnlyCurrentUpcoming(false)
+                    }}
+                  >
+                    Show all barangays
+                  </button>
+                )}
+              </div>
 
-                <form onSubmit={submitReport} className="form-grid">
-                  <label>
-                    Barangay{' '}
-                    <input
-                      type="text"
-                      value={reportForm.barangay}
-                      onChange={(e) => setReportForm({ ...reportForm, barangay: e.target.value })}
-                      placeholder="e.g., Patag"
-                      required
-                    />
-                  </label>
+              <div className="filters-grid">
+                <label>
+                  Barangay{' '}
+                  <select
+                    value={selectedBarangay}
+                    onChange={(e) => setSelectedBarangay(e.target.value)}
+                  >
+                    <option value="">All barangays</option>
+                    {barangayOptions.map((b) => (
+                      <option key={b} value={b}>
+                        {b}
+                      </option>
+                    ))}
+                  </select>
+                </label>
 
-                  <label>
-                    Link to Interruption (optional){' '}
-                    <select
-                      value={reportForm.interruption_id}
-                      onChange={(e) =>
-                        setReportForm({ ...reportForm, interruption_id: e.target.value })
-                      }
-                    >
-                      <option value="">Auto-group with ongoing barangay interruption</option>
-                      {interruptions.map((intItem) => (
-                        <option key={intItem.id} value={intItem.id}>
-                          #{intItem.id} - {intItem.title} ({intItem.status})
-                        </option>
+                <label>
+                  Status{' '}
+                  <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+                    <option value="">All statuses</option>
+                    <option value="scheduled">scheduled</option>
+                    <option value="ongoing">ongoing</option>
+                    <option value="restored">restored</option>
+                    <option value="cancelled">cancelled</option>
+                  </select>
+                </label>
+
+                <label>
+                  Search{' '}
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => {
+                      setSearchQuery(e.target.value)
+                      setPage(1)
+                    }}
+                    placeholder="Title, feeder, barangay..."
+                  />
+                </label>
+
+                <label className="checkbox-row">
+                  <input
+                    type="checkbox"
+                    checked={onlyCurrentUpcoming}
+                    onChange={(e) => setOnlyCurrentUpcoming(e.target.checked)}
+                  />
+                  <span>Current &amp; upcoming only</span>
+                </label>
+              </div>
+
+              {barangayResult && (
+                <div className="grouped-panel">
+                  <h3>
+                    Area Summary: {barangayResult.barangay} ({barangayResult.grouped_outage_reports.length} report(s) in barangay)
+                  </h3>
+                  {barangayResult.grouped_outage_reports.length === 0 ? (
+                    <p className="muted">No outage reports filed for {barangayResult.barangay}.</p>
+                  ) : (
+                    <ul className="grouped-list">
+                      {barangayResult.grouped_outage_reports.map((rep) => (
+                        <li key={rep.id}>
+                          <span className={`badge badge-${rep.status}`}>{rep.status}</span>{' '}
+                          <strong>{rep.barangay}:</strong> {rep.details ?? rep.description}
+                          {rep.interruption_id
+                            ? ` (Linked to interruption #${rep.interruption_id})`
+                            : ' (Grouped in barangay)'}
+                        </li>
                       ))}
-                    </select>
-                  </label>
-
-                  <label className="span-2">
-                    Outage Details{' '}
-                    <input
-                      type="text"
-                      value={reportForm.details}
-                      onChange={(e) => setReportForm({ ...reportForm, details: e.target.value })}
-                      placeholder="Describe flickering lights, downed line, or power loss..."
-                      required
-                    />
-                  </label>
-
-                  <div className="span-2 actions">
-                    <button type="submit" className="btn btn-lime">
-                      Submit Outage Report
-                    </button>
-                  </div>
-                </form>
-
-                <div className="table-wrap">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>ID</th>
-                        <th>Barangay</th>
-                        <th>Details</th>
-                        {isStaff && <th>Reporter</th>}
-                        <th>Status</th>
-                        {isStaff && <th>Actions</th>}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {reports.map((rep) => (
-                        <tr key={rep.id}>
-                          <td>#{rep.id}</td>
-                          <td>{rep.barangay}</td>
-                          <td>{rep.details ?? rep.description}</td>
-                          {isStaff && (
-                            <td>{rep.reporter_name || `User #${rep.resident_id ?? rep.user_id}`}</td>
-                          )}
-                          <td>
-                            <span className={`badge badge-${rep.status}`}>{rep.status}</span>
-                          </td>
-                          {isStaff && (
-                            <td className="actions">
-                              <select
-                                aria-label={`Report ${rep.id} status`}
-                                value={rep.status}
-                                onChange={(e) => updateReportStatus(rep, e.target.value)}
-                              >
-                                <option value="open">open</option>
-                                <option value="linked_to_interruption">linked_to_interruption</option>
-                                <option value="resolved">resolved</option>
-                              </select>
-                              <button
-                                type="button"
-                                className="btn btn-navy btn-sm"
-                                onClick={() => deleteReport(rep.id)}
-                              >
-                                Delete
-                              </button>
-                            </td>
-                          )}
-                        </tr>
-                      ))}
-                      {reports.length === 0 && (
-                        <tr>
-                          <td colSpan={isStaff ? 6 : 4} className="muted">
-                            No outage reports to display.
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
+                    </ul>
+                  )}
                 </div>
-              </section>
-            )}
+              )}
 
-            {isStaff && (
-              <div id="management">
-                <section className="card">
-                  <div className="card-title-row">
-                    <h2>{interruptionForm.id ? 'Edit Interruption' : 'Post Interruption Notice'}</h2>
+              {loading ? (
+                <p className="muted">Loading interruptions...</p>
+              ) : (
+                <>
+                  <div className="cards-list">
+                    {pagedInterruptions.rows.map((item) => (
+                      <article key={item.id} className="notice-item">
+                        <div className="notice-top">
+                          <div>
+                            <h3>{item.title}</h3>
+                            <div className="meta">
+                              <span><strong>Feeder:</strong> {item.feeder_name} </span>
+                              <span><strong>Barangays:</strong> {item.barangays_served} </span>
+                              <span><strong>Schedule:</strong> {item.scheduled_date}</span>
+                            </div>
+                          </div>
+                          <span className={`badge badge-${item.status}`}>{item.status}</span>
+                        </div>
+
+                        {item.description && <p className="desc">{item.description}</p>}
+
+                        {Array.isArray(item.grouped_reports) && item.grouped_reports.length > 0 && (
+                          <div className="sub-group">
+                            <strong>Grouped Outage Reports ({item.grouped_reports.length}):</strong>
+                            <ul>
+                              {item.grouped_reports.map((gr) => (
+                                <li key={gr.id}>
+                                  <span className={`badge badge-${gr.status}`}>{gr.status}</span>{' '}
+                                  {gr.details ?? gr.description}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+
+                        {isStaff && (
+                          <div className="actions">
+                            <select
+                              aria-label={`Status for ${item.title}`}
+                              value={item.status}
+                              onChange={(e) => quickStatusUpdate(item, e.target.value)}
+                            >
+                              <option value="scheduled">scheduled</option>
+                              <option value="ongoing">ongoing</option>
+                              <option value="restored">restored</option>
+                              <option value="cancelled">cancelled</option>
+                            </select>
+                            <button
+                              type="button"
+                              className="btn btn-navy btn-sm"
+                              onClick={() =>
+                                setInterruptionForm({
+                                  id: item.id,
+                                  feeder_id: String(item.feeder_id),
+                                  title: item.title,
+                                  description: item.description || '',
+                                  scheduled_date: String(item.scheduled_date || '')
+                                    .replace(' ', 'T')
+                                    .slice(0, 16),
+                                  status: item.status,
+                                })
+                              }
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-navy btn-sm"
+                              onClick={() => deleteInterruption(item.id)}
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        )}
+                      </article>
+                    ))}
+                    {pagedInterruptions.rows.length === 0 && (
+                      <p className="muted">No interruptions match your current filter.</p>
+                    )}
                   </div>
-                  <form onSubmit={saveInterruption} className="form-grid">
-                    <label>
-                      Feeder{' '}
-                      <select
-                        value={interruptionForm.feeder_id}
-                        onChange={(e) =>
-                          setInterruptionForm({ ...interruptionForm, feeder_id: e.target.value })
-                        }
-                        required
+
+                  {filteredInterruptions.length > PAGE_SIZE && (
+                    <div className="pagination">
+                      <button
+                        type="button"
+                        className="btn btn-navy btn-sm"
+                        disabled={pagedInterruptions.safePage <= 1}
+                        onClick={() => setPage((p) => Math.max(1, p - 1))}
                       >
-                        <option value="">Select feeder...</option>
-                        {feeders.map((f) => (
-                          <option key={f.id} value={f.id}>
-                            {f.name} ({f.barangays_served})
+                        Previous
+                      </button>
+                      <span>
+                        Page {pagedInterruptions.safePage} of {pagedInterruptions.totalPages} (
+                        {filteredInterruptions.length} total)
+                      </span>
+                      <button
+                        type="button"
+                        className="btn btn-navy btn-sm"
+                        disabled={pagedInterruptions.safePage >= pagedInterruptions.totalPages}
+                        onClick={() =>
+                          setPage((p) => Math.min(pagedInterruptions.totalPages, p + 1))
+                        }
+                      >
+                        Next
+                      </button>
+                    </div>
+                  )}
+                </>
+              )}
+            </section>
+
+            <div className="side-column">
+              {isLoggedIn && (
+                <section id="reports" className="card">
+                  <div className="card-title-row">
+                    <div>
+                      <h2>{isStaff ? 'All Outage Reports (Staff)' : 'My Outage Reports (Resident)'}</h2>
+                      <p className="muted">
+                        {isStaff
+                          ? 'Review resident outage reports and update resolution status.'
+                          : 'File a report for your barangay and track only your own submitted reports.'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <form onSubmit={submitReport} className="form-grid">
+                    <label>
+                      Barangay{' '}
+                      <input
+                        type="text"
+                        value={reportForm.barangay}
+                        onChange={(e) => setReportForm({ ...reportForm, barangay: e.target.value })}
+                        placeholder="e.g., Patag"
+                        required
+                      />
+                    </label>
+
+                    <label>
+                      Link to Interruption (optional){' '}
+                      <select
+                        value={reportForm.interruption_id}
+                        onChange={(e) =>
+                          setReportForm({ ...reportForm, interruption_id: e.target.value })
+                        }
+                      >
+                        <option value="">Auto-group with ongoing barangay interruption</option>
+                        {interruptions.map((intItem) => (
+                          <option key={intItem.id} value={intItem.id}>
+                            #{intItem.id} - {intItem.title} ({intItem.status})
                           </option>
                         ))}
                       </select>
                     </label>
 
-                    <label>
-                      Status{' '}
-                      <select
-                        value={interruptionForm.status}
-                        onChange={(e) =>
-                          setInterruptionForm({ ...interruptionForm, status: e.target.value })
-                        }
-                      >
-                        <option value="scheduled">scheduled</option>
-                        <option value="ongoing">ongoing</option>
-                        <option value="restored">restored</option>
-                        <option value="cancelled">cancelled</option>
-                      </select>
-                    </label>
-
                     <label className="span-2">
-                      Title{' '}
+                      Outage Details{' '}
                       <input
                         type="text"
-                        value={interruptionForm.title}
-                        onChange={(e) =>
-                          setInterruptionForm({ ...interruptionForm, title: e.target.value })
-                        }
-                        placeholder="e.g., Feeder 1 Line Maintenance"
+                        value={reportForm.details}
+                        onChange={(e) => setReportForm({ ...reportForm, details: e.target.value })}
+                        placeholder="Describe flickering lights, downed line, or power loss..."
                         required
-                      />
-                    </label>
-
-                    <label>
-                      Scheduled Date / Time{' '}
-                      <input
-                        type="datetime-local"
-                        value={interruptionForm.scheduled_date}
-                        onChange={(e) =>
-                          setInterruptionForm({ ...interruptionForm, scheduled_date: e.target.value })
-                        }
-                        required
-                      />
-                    </label>
-
-                    <label>
-                      Description{' '}
-                      <input
-                        type="text"
-                        value={interruptionForm.description}
-                        onChange={(e) =>
-                          setInterruptionForm({ ...interruptionForm, description: e.target.value })
-                        }
-                        placeholder="Optional work summary"
                       />
                     </label>
 
                     <div className="span-2 actions">
                       <button type="submit" className="btn btn-lime">
-                        {interruptionForm.id ? 'Save Changes' : 'Publish Notice'}
+                        Submit Outage Report
                       </button>
-                      {interruptionForm.id && (
-                        <button
-                          type="button"
-                          className="btn btn-navy"
-                          onClick={() => setInterruptionForm(emptyInterruption)}
-                        >
-                          Cancel
-                        </button>
-                      )}
                     </div>
                   </form>
-                </section>
 
-                <section className="card">
-                  <div className="card-title-row">
-                    <h2>{feederForm.id ? 'Edit Feeder' : 'Manage Feeders'}</h2>
+                  <div className="table-wrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>ID</th>
+                          <th>Barangay</th>
+                          <th>Details</th>
+                          {isStaff && <th>Reporter</th>}
+                          <th>Status</th>
+                          {isStaff && <th>Actions</th>}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {reports.map((rep) => (
+                          <tr key={rep.id}>
+                            <td>#{rep.id}</td>
+                            <td>{rep.barangay}</td>
+                            <td>{rep.details ?? rep.description}</td>
+                            {isStaff && (
+                              <td>{rep.reporter_name || `User #${rep.resident_id ?? rep.user_id}`}</td>
+                            )}
+                            <td>
+                              <span className={`badge badge-${rep.status}`}>{rep.status}</span>
+                            </td>
+                            {isStaff && (
+                              <td className="actions">
+                                <select
+                                  aria-label={`Report ${rep.id} status`}
+                                  value={rep.status}
+                                  onChange={(e) => updateReportStatus(rep, e.target.value)}
+                                >
+                                  <option value="open">open</option>
+                                  <option value="linked_to_interruption">linked_to_interruption</option>
+                                  <option value="resolved">resolved</option>
+                                </select>
+                                <button
+                                  type="button"
+                                  className="btn btn-navy btn-sm"
+                                  onClick={() => deleteReport(rep.id)}
+                                >
+                                  Delete
+                                </button>
+                              </td>
+                            )}
+                          </tr>
+                        ))}
+                        {reports.length === 0 && (
+                          <tr>
+                            <td colSpan={isStaff ? 6 : 4} className="muted">
+                              No outage reports to display.
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
                   </div>
-                  <form onSubmit={saveFeeder} className="form-grid">
-                    <label>
-                      Feeder Name{' '}
-                      <input
-                        type="text"
-                        value={feederForm.name}
-                        onChange={(e) => setFeederForm({ ...feederForm, name: e.target.value })}
-                        placeholder="e.g., Feeder 2"
-                        required
-                      />
-                    </label>
-
-                    <label>
-                      Barangays Served (comma-separated){' '}
-                      <input
-                        type="text"
-                        value={feederForm.barangays_served}
-                        onChange={(e) =>
-                          setFeederForm({ ...feederForm, barangays_served: e.target.value })
-                        }
-                        placeholder="e.g., Patag, Igpit, Poblacion"
-                        required
-                      />
-                    </label>
-
-                    <div className="span-2 actions">
-                      <button type="submit" className="btn btn-lime">
-                        {feederForm.id ? 'Update Feeder' : 'Add Feeder'}
-                      </button>
-                      {feederForm.id && (
-                        <button
-                          type="button"
-                          className="btn btn-navy"
-                          onClick={() => setFeederForm(emptyFeeder)}
-                        >
-                          Cancel
-                        </button>
-                      )}
-                    </div>
-                  </form>
-
-                  <ul className="feeder-list">
-                    {feeders.map((f) => (
-                      <li key={f.id}>
-                        <div>
-                          <strong>{f.name}</strong>
-                          <div className="muted">{f.barangays_served}</div>
-                        </div>
-                        <div className="actions">
-                          <button
-                            type="button"
-                            className="btn btn-navy btn-sm"
-                            onClick={() =>
-                              setFeederForm({
-                                id: f.id,
-                                name: f.name,
-                                barangays_served: f.barangays_served,
-                              })
-                            }
-                          >
-                            Edit
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-navy btn-sm"
-                            onClick={() => deleteFeeder(f.id)}
-                          >
-                            Delete
-                          </button>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
                 </section>
-              </div>
-            )}
+              )}
+
+              {isStaff && (
+                <div id="management">
+                  <section className="card">
+                    <div className="card-title-row">
+                      <h2>{interruptionForm.id ? 'Edit Interruption' : 'Post Interruption Notice'}</h2>
+                    </div>
+                    <form onSubmit={saveInterruption} className="form-grid">
+                      <label>
+                        Feeder{' '}
+                        <select
+                          value={interruptionForm.feeder_id}
+                          onChange={(e) =>
+                            setInterruptionForm({ ...interruptionForm, feeder_id: e.target.value })
+                          }
+                          required
+                        >
+                          <option value="">Select feeder...</option>
+                          {feeders.map((f) => (
+                            <option key={f.id} value={f.id}>
+                              {f.name} ({f.barangays_served})
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+
+                      <label>
+                        Status{' '}
+                        <select
+                          value={interruptionForm.status}
+                          onChange={(e) =>
+                            setInterruptionForm({ ...interruptionForm, status: e.target.value })
+                          }
+                        >
+                          <option value="scheduled">scheduled</option>
+                          <option value="ongoing">ongoing</option>
+                          <option value="restored">restored</option>
+                          <option value="cancelled">cancelled</option>
+                        </select>
+                      </label>
+
+                      <label className="span-2">
+                        Title{' '}
+                        <input
+                          type="text"
+                          value={interruptionForm.title}
+                          onChange={(e) =>
+                            setInterruptionForm({ ...interruptionForm, title: e.target.value })
+                          }
+                          placeholder="e.g., Feeder 1 Line Maintenance"
+                          required
+                        />
+                      </label>
+
+                      <label>
+                        Scheduled Date / Time{' '}
+                        <input
+                          type="datetime-local"
+                          value={interruptionForm.scheduled_date}
+                          onChange={(e) =>
+                            setInterruptionForm({ ...interruptionForm, scheduled_date: e.target.value })
+                          }
+                          required
+                        />
+                      </label>
+
+                      <label>
+                        Description{' '}
+                        <input
+                          type="text"
+                          value={interruptionForm.description}
+                          onChange={(e) =>
+                            setInterruptionForm({ ...interruptionForm, description: e.target.value })
+                          }
+                          placeholder="Optional work summary"
+                        />
+                      </label>
+
+                      <div className="span-2 actions">
+                        <button type="submit" className="btn btn-lime">
+                          {interruptionForm.id ? 'Save Changes' : 'Publish Notice'}
+                        </button>
+                        {interruptionForm.id && (
+                          <button
+                            type="button"
+                            className="btn btn-navy"
+                            onClick={() => setInterruptionForm(emptyInterruption)}
+                          >
+                            Cancel
+                          </button>
+                        )}
+                      </div>
+                    </form>
+                  </section>
+
+                  <section className="card">
+                    <div className="card-title-row">
+                      <h2>{feederForm.id ? 'Edit Feeder' : 'Manage Feeders'}</h2>
+                    </div>
+                    <form onSubmit={saveFeeder} className="form-grid">
+                      <label>
+                        Feeder Name{' '}
+                        <input
+                          type="text"
+                          value={feederForm.name}
+                          onChange={(e) => setFeederForm({ ...feederForm, name: e.target.value })}
+                          placeholder="e.g., Feeder 2"
+                          required
+                        />
+                      </label>
+
+                      <label>
+                        Barangays Served (comma-separated){' '}
+                        <input
+                          type="text"
+                          value={feederForm.barangays_served}
+                          onChange={(e) =>
+                            setFeederForm({ ...feederForm, barangays_served: e.target.value })
+                          }
+                          placeholder="e.g., Patag, Igpit, Poblacion"
+                          required
+                        />
+                      </label>
+
+                      <div className="span-2 actions">
+                        <button type="submit" className="btn btn-lime">
+                          {feederForm.id ? 'Update Feeder' : 'Add Feeder'}
+                        </button>
+                        {feederForm.id && (
+                          <button
+                            type="button"
+                            className="btn btn-navy"
+                            onClick={() => setFeederForm(emptyFeeder)}
+                          >
+                            Cancel
+                          </button>
+                        )}
+                      </div>
+                    </form>
+
+                    <ul className="feeder-list">
+                      {feeders.map((f) => (
+                        <li key={f.id}>
+                          <div>
+                            <strong>{f.name}</strong>
+                            <div className="muted">{f.barangays_served}</div>
+                          </div>
+                          <div className="actions">
+                            <button
+                              type="button"
+                              className="btn btn-navy btn-sm"
+                              onClick={() =>
+                                setFeederForm({
+                                  id: f.id,
+                                  name: f.name,
+                                  barangays_served: f.barangays_served,
+                                })
+                              }
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-navy btn-sm"
+                              onClick={() => deleteFeeder(f.id)}
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                </div>
+              )}
+            </div>
           </div>
-        </div>
+        )}
       </main>
     </div>
   )
