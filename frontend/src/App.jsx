@@ -479,171 +479,182 @@ export default function App() {
         {notice && <div className="alert ok">{notice}</div>}
 
         {isGuestView ? (
-          <div className="guest-workspace">
-            <section className="card login-card guest-login-card">
-              <div className="card-title-row">
-                <h2>Account Sign In</h2>
+          <div className="guest-stage">
+            <div className="guest-title-banner">
+              <div>
+                <h1>Power Interruption Notices &amp; Barangay Outage Reporting</h1>
+                <p>
+                  Check active power advisories per feeder or sign in to file and manage outage reports.
+                </p>
               </div>
-              <p className="muted">
-                Sign in as Coop Staff to manage advisories and feeders, or as Resident to file and track outage reports.
-              </p>
-              <form onSubmit={handleLogin} className="login-form">
-                <input
-                  type="email"
-                  value={loginEmail}
-                  onChange={(e) => setLoginEmail(e.target.value)}
-                  placeholder="Email"
-                  required
-                />
-                <input
-                  type="password"
-                  value={loginPassword}
-                  onChange={(e) => setLoginPassword(e.target.value)}
-                  placeholder="Password"
-                  required
-                />
-                <button type="submit" className="btn btn-lime" disabled={loginBusy}>
-                  {loginBusy ? 'Signing in...' : 'Sign in'}
-                </button>
-              </form>
-              <div className="test-credentials">
-                <span className="muted-inline">Test accounts (pre-seeded):</span>
-                {TEST_ACCOUNTS.map((acc) => (
-                  <button
-                    key={acc.email}
-                    type="button"
-                    className="btn btn-navy btn-sm"
-                    onClick={() => applyTestCredentials(acc)}
-                  >
-                    Fill {acc.label}: {acc.email} / {acc.password}
-                  </button>
-                ))}
-              </div>
-            </section>
+            </div>
 
-            <section id="advisories" className="card guest-advisories-card">
-              <div className="card-title-row">
-                <div>
-                  <h2>Interruptions &amp; Barangay Area Check</h2>
-                  <p className="muted">
-                    Choose a barangay to check current or upcoming interruptions and view outage reports grouped in that area.
-                  </p>
+            <div className="guest-workspace">
+              <section className="card login-card guest-glass-card guest-login-card">
+                <div className="card-title-row">
+                  <h2>Account Sign In</h2>
                 </div>
-                {selectedBarangay && (
-                  <button
-                    type="button"
-                    className="btn btn-navy btn-sm"
-                    onClick={() => {
-                      setSelectedBarangay('')
-                      setOnlyCurrentUpcoming(false)
-                    }}
-                  >
-                    Show all barangays
+                <p className="muted">
+                  Sign in as Coop Staff to manage advisories and feeders, or as Resident to file and track outage reports.
+                </p>
+                <form onSubmit={handleLogin} className="login-form">
+                  <input
+                    type="email"
+                    value={loginEmail}
+                    onChange={(e) => setLoginEmail(e.target.value)}
+                    placeholder="Email"
+                    required
+                  />
+                  <input
+                    type="password"
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    placeholder="Password"
+                    required
+                  />
+                  <button type="submit" className="btn btn-lime" disabled={loginBusy}>
+                    {loginBusy ? 'Signing in...' : 'Sign in'}
                   </button>
-                )}
-              </div>
+                </form>
+                <div className="test-credentials">
+                  <span className="muted-inline">Test accounts (pre-seeded):</span>
+                  {TEST_ACCOUNTS.map((acc) => (
+                    <button
+                      key={acc.email}
+                      type="button"
+                      className="btn btn-navy btn-sm"
+                      onClick={() => applyTestCredentials(acc)}
+                    >
+                      Fill {acc.label}: {acc.email} / {acc.password}
+                    </button>
+                  ))}
+                </div>
+              </section>
 
-              <div className="filters-grid">
-                <label>
-                  Barangay{' '}
-                  <select
-                    value={selectedBarangay}
-                    onChange={(e) => setSelectedBarangay(e.target.value)}
-                  >
-                    <option value="">All barangays</option>
-                    {barangayOptions.map((b) => (
-                      <option key={b} value={b}>
-                        {b}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <label>
-                  Status{' '}
-                  <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-                    <option value="">All statuses</option>
-                    <option value="scheduled">scheduled</option>
-                    <option value="ongoing">ongoing</option>
-                    <option value="restored">restored</option>
-                    <option value="cancelled">cancelled</option>
-                  </select>
-                </label>
-
-                <label>
-                  Search{' '}
-                  <input
-                    type="search"
-                    value={searchQuery}
-                    onChange={(e) => {
-                      setSearchQuery(e.target.value)
-                      setPage(1)
-                    }}
-                    placeholder="Title, feeder, barangay..."
-                  />
-                </label>
-
-                <label className="checkbox-row">
-                  <input
-                    type="checkbox"
-                    checked={onlyCurrentUpcoming}
-                    onChange={(e) => setOnlyCurrentUpcoming(e.target.checked)}
-                  />
-                  <span>Current &amp; upcoming only</span>
-                </label>
-              </div>
-
-              {barangayResult && (
-                <div className="grouped-panel">
-                  <h3>
-                    Area Summary: {barangayResult.barangay} ({barangayResult.grouped_outage_reports.length} report(s) in barangay)
-                  </h3>
-                  {barangayResult.grouped_outage_reports.length === 0 ? (
-                    <p className="muted">No outage reports filed for {barangayResult.barangay}.</p>
-                  ) : (
-                    <ul className="grouped-list">
-                      {barangayResult.grouped_outage_reports.map((rep) => (
-                        <li key={rep.id}>
-                          <span className={`badge badge-${rep.status}`}>{rep.status}</span>{' '}
-                          <strong>{rep.barangay}:</strong> {rep.details ?? rep.description}
-                          {rep.interruption_id
-                            ? ` (Linked to interruption #${rep.interruption_id})`
-                            : ' (Grouped in barangay)'}
-                        </li>
-                      ))}
-                    </ul>
+              <section id="advisories" className="card guest-glass-card guest-advisories-card">
+                <div className="card-title-row">
+                  <div>
+                    <h2>Interruptions &amp; Barangay Area Check</h2>
+                    <p className="muted">
+                      Choose a barangay to check current or upcoming interruptions and view outage reports grouped in that area.
+                    </p>
+                  </div>
+                  {selectedBarangay && (
+                    <button
+                      type="button"
+                      className="btn btn-navy btn-sm"
+                      onClick={() => {
+                        setSelectedBarangay('')
+                        setOnlyCurrentUpcoming(false)
+                      }}
+                    >
+                      Show all barangays
+                    </button>
                   )}
                 </div>
-              )}
 
-              <div className="guest-scroll-list">
-                {loading ? (
-                  <p className="muted">Loading interruptions...</p>
-                ) : (
-                  <div className="cards-list">
-                    {pagedInterruptions.rows.map((item) => (
-                      <article key={item.id} className="notice-item">
-                        <div className="notice-top">
-                          <div>
-                            <h3>{item.title}</h3>
-                            <div className="meta">
-                              <span><strong>Feeder:</strong> {item.feeder_name} </span>
-                              <span><strong>Barangays:</strong> {item.barangays_served} </span>
-                              <span><strong>Schedule:</strong> {item.scheduled_date}</span>
-                            </div>
-                          </div>
-                          <span className={`badge badge-${item.status}`}>{item.status}</span>
-                        </div>
-                        {item.description && <p className="desc">{item.description}</p>}
-                      </article>
-                    ))}
-                    {pagedInterruptions.rows.length === 0 && (
-                      <p className="muted">No interruptions match your current filter.</p>
+                <div className="filters-grid">
+                  <label>
+                    Barangay{' '}
+                    <select
+                      value={selectedBarangay}
+                      onChange={(e) => setSelectedBarangay(e.target.value)}
+                    >
+                      <option value="">All barangays</option>
+                      {barangayOptions.map((b) => (
+                        <option key={b} value={b}>
+                          {b}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label>
+                    Status{' '}
+                    <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+                      <option value="">All statuses</option>
+                      <option value="scheduled">scheduled</option>
+                      <option value="ongoing">ongoing</option>
+                      <option value="restored">restored</option>
+                      <option value="cancelled">cancelled</option>
+                    </select>
+                  </label>
+
+                  <label>
+                    Search{' '}
+                    <input
+                      type="search"
+                      value={searchQuery}
+                      onChange={(e) => {
+                        setSearchQuery(e.target.value)
+                        setPage(1)
+                      }}
+                      placeholder="Title, feeder, barangay..."
+                    />
+                  </label>
+
+                  <label className="checkbox-row">
+                    <input
+                      type="checkbox"
+                      checked={onlyCurrentUpcoming}
+                      onChange={(e) => setOnlyCurrentUpcoming(e.target.checked)}
+                    />
+                    <span>Current &amp; upcoming only</span>
+                  </label>
+                </div>
+
+                {barangayResult && (
+                  <div className="grouped-panel">
+                    <h3>
+                      Area Summary: {barangayResult.barangay} ({barangayResult.grouped_outage_reports.length} report(s) in barangay)
+                    </h3>
+                    {barangayResult.grouped_outage_reports.length === 0 ? (
+                      <p className="muted">No outage reports filed for {barangayResult.barangay}.</p>
+                    ) : (
+                      <ul className="grouped-list">
+                        {barangayResult.grouped_outage_reports.map((rep) => (
+                          <li key={rep.id}>
+                            <span className={`badge badge-${rep.status}`}>{rep.status}</span>{' '}
+                            <strong>{rep.barangay}:</strong> {rep.details ?? rep.description}
+                            {rep.interruption_id
+                              ? ` (Linked to interruption #${rep.interruption_id})`
+                              : ' (Grouped in barangay)'}
+                          </li>
+                        ))}
+                      </ul>
                     )}
                   </div>
                 )}
-              </div>
-            </section>
+
+                <div className="guest-scroll-list">
+                  {loading ? (
+                    <p className="muted">Loading interruptions...</p>
+                  ) : (
+                    <div className="cards-list">
+                      {pagedInterruptions.rows.map((item) => (
+                        <article key={item.id} className="notice-item guest-glass-subcard">
+                          <div className="notice-top">
+                            <div>
+                              <h3>{item.title}</h3>
+                              <div className="meta">
+                                <span><strong>Feeder:</strong> {item.feeder_name} </span>
+                                <span><strong>Barangays:</strong> {item.barangays_served} </span>
+                                <span><strong>Schedule:</strong> {item.scheduled_date}</span>
+                              </div>
+                            </div>
+                            <span className={`badge badge-${item.status}`}>{item.status}</span>
+                          </div>
+                          {item.description && <p className="desc">{item.description}</p>}
+                        </article>
+                      ))}
+                      {pagedInterruptions.rows.length === 0 && (
+                        <p className="muted">No interruptions match your current filter.</p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </section>
+            </div>
           </div>
         ) : (
           <div className="main-grid">
